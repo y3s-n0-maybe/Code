@@ -24,12 +24,15 @@ class Matrix{
             return cols;
         }
 
-        void Add_Column(vector<double> B);
+        void AddColumn(vector<double> B);
         vector<double> RemoveColumn(int);
 
-        void Add_Row(vector<double>);
+        void AddRow(vector<double>);
+        vector<double> RemoveRow(int);
+
         vector<double> GetRow(int);
         vector<double> GetCol(int);
+        vector<int> Dimensions();
 
         void SetValue(int i, int j, double value);
         double GetValue(int i, int j);
@@ -37,12 +40,14 @@ class Matrix{
         void Pivot(int upper_row, int lower_row);
         void LinearCombination(int changed, int unchanged, double n);
         Matrix Inverse();
+        Matrix Transpose();
 
         bool CheckSquare();
         void Print();
 
         Matrix operator*(Matrix);
-        //Matrix operator+(Matrix);
+        Matrix operator+(Matrix);
+        Matrix operator-(Matrix);
         double& operator()(int, int);
 };
 
@@ -116,7 +121,7 @@ void Matrix::SetValue(int i, int j, double value){
     }
 }
 
-void Matrix::Add_Column(vector<double> B){
+void Matrix::AddColumn(vector<double> B){
     if(B.size() != rows){
         printf("\nvector is the wrong size\n");
         return;
@@ -140,10 +145,20 @@ vector<double> Matrix::GetCol(int col){
     return result;
 }
 
-void Matrix::Add_Row(vector<double> A){
+void Matrix::AddRow(vector<double> A){
     rows++;
     mat.insert(mat.end(), A.begin(), A.end());
 }
+
+vector<double> Matrix::RemoveRow(int i){
+    vector<double> x = GetRow(i);
+    mat.erase(mat.begin() + (i*cols), mat.begin() + (i*cols + rows));
+
+    rows --;
+
+    return x;
+}
+
 
 vector<double> Matrix::GetRow(int row){
     vector<double> result;
@@ -156,6 +171,11 @@ vector<double> Matrix::GetRow(int row){
     return result;
 }
 
+vector<int> Matrix::Dimensions(){
+    vector<int> result = {Rows(), Cols()};
+    return result;
+}
+
 bool Matrix::CheckSquare(){
     if(rows == cols){
         return true;
@@ -165,16 +185,12 @@ bool Matrix::CheckSquare(){
 }
 
 void Matrix::LinearCombination(int changed, int unchanged, double n){
-    for (int i = 0; i < cols; i++)
-    {
+    for (int i = 0; i < cols; i++){
         SetValue(changed, i, GetValue(changed, i) + n*GetValue(unchanged, i));
-        if (fabs(GetValue(changed, i)) < tolerance)
-        {
+        if (fabs(GetValue(changed, i)) < tolerance){
             SetValue(changed, i, 0);
-        }
-        
+        } 
     }
-    
 }
 
 void Matrix::Print(){
@@ -363,11 +379,52 @@ vector<double> ULSolving(Matrix A, vector<double> B){
 }
 
 vector<double> GaussianElimination(Matrix A, vector<double> B){
-    A.Add_Column(B);
+    A.AddColumn(B);
     A = UpperTriangle(A);
 
     B = A.RemoveColumn(4);
     B = UpperSolve(A, B);
 
     return B;
+}
+
+Matrix Matrix::operator+(Matrix B){
+    if(Dimensions() == B.Dimensions()){
+        Matrix sum(B.Rows(), B.Cols());
+        for(int i = 0; i < rows; i++){
+            for(int j = 0; j < cols; j++){
+                sum(i, j) = B(i, j) + GetValue(i, j);
+            }
+        }
+        return sum;
+    }else{
+        printf("Matrices not compatible\n");
+    }
+}
+
+Matrix Matrix::operator-(Matrix B){
+    if(Dimensions() == B.Dimensions()){
+        Matrix sum(B.Rows(), B.Cols());
+        for(int i = 0; i < rows; i++){
+            for(int j = 0; j < cols; j++){
+                sum(i, j) = GetValue(i, j) - B(i, j);
+            }
+        }
+        return sum;
+    }else{
+        printf("Matrices not compatible\n");
+    }
+}
+
+Matrix Matrix::Transpose(){
+    vector<double> x;
+
+    for(int i = 0; i < Cols(); i++){
+        vector<double> row = GetCol(i);
+        x.insert(x.end(), row.begin(), row.end());
+    }
+
+    Matrix T(x, Cols(), Rows());
+
+    return T;
 }

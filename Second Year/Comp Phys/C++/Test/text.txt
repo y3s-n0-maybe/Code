@@ -1,0 +1,6 @@
+2 a)
+Error gets smaller with step size with diminishing returns
+
+3)
+As dy/dx is constant, all methods simplify to v = u + at which is the equation of motion for such a problem.
+Hence, the error is zero.
