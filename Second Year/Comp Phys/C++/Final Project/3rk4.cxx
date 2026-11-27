@@ -44,8 +44,8 @@ void OrbitalPath(double years, int interval, vector<double> pos, vector<double> 
     double ang_mom[count+1];
     double energy[count+1];
     double time[count+1];
-    
-    for (int i = 1; i <= count; i++){
+
+    for (int i = 0; i <= count; i++){
         x[i] = pos[0];
         y[i] = pos[1];
 

@@ -35,7 +35,7 @@ void OrbitalPath(double years, int interval, vector<double> pos, vector<double> 
     double time[count+1];
 
     for (int i = 0; i <= count; i++){
-    ang_mom[i] = Mag(pos) *  EARTH_MASS * Mag(vel);
+        ang_mom[i] = Mag(pos) *  EARTH_MASS * Mag(vel);
         energy[i] = (-MU_ES / Mag(pos)) + (.5 * EARTH_MASS * pow(Mag(vel), 2));
         time[i] = step * i;
 
