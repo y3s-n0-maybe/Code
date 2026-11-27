@@ -1,0 +1,102 @@
+//PY2105 Final Assignment
+//Part d)-Runge-Kutta 2
+//Header
+
+#include <iostream>
+#include <string>
+#include <stdio.h>
+#include <unistd.h>
+#include <math.h>
+#include "gnuplot.cxx"
+#include <vector>
+using namespace std;
+
+//constants	
+const double G = 0.0000000000667; //Gravitation
+const double RE = 6371000; //radius of the earth
+const double ME = 5.972*pow(10, 24); //mass of the earth
+const double pi = 2*acos(0.0); //pi
+const double r = 50; //radius of the meteor
+const double m = 100000000; //mass of the meteor
+const double C = 0.5; //drag coefficient
+const double A = pi*pow(r, 2); //cross sectional area
+const double vimpact  = sqrt((2*G*ME)/RE);//impact velocity
+
+double f(double h, double v)
+{
+	double result;
+	
+	result = -((G*ME)/(pow((RE + h), 2)))+(1/(2*m))*(1.3*exp(-h/8400.0))*C*A*(v*v);
+	
+	return result;
+}
+
+int main()
+{
+	double step_arr[3] = {5, 1, 0.1};
+	for(double step : step_arr){
+	double vi; // v i
+	double vip; //v i+1
+	double hi;
+	double hip;
+	
+	vi = sqrt((2*G*ME)/(RE + 300000));
+	hi = 300000;
+	
+	//vectors
+	int count = 0;
+    int size = 50./step;
+	vector<double> v_vec(size);
+	vector<double> h_vec(size);
+	vector<double> t_vec(size);
+	
+	v_vec[0] = vi;
+	h_vec[0] = hi;
+	t_vec[0] = 0;
+	
+	double kone = f(hi, vi);
+	double ktwo = f(hi + step, vi + step);
+
+	
+	for(int n=1; hi > 0 ; n++ )
+	{
+		vip = vi - (0.5*kone + 0.5*ktwo)*step;
+		hip = hi - vip*step;
+		
+		hi = hip;
+		vi = vip;	
+		v_vec[n] = vip;
+		h_vec[n] = hip;
+		t_vec[n] = n * step;	
+		
+		count++;
+	} 
+	cout<< vimpact;
+	
+	double t_arr[count+1];
+    double h_arr[count+1];
+    double v_arr[count+1];
+
+    for(int i = 0; i <= count; i++)
+    {
+        t_arr[i] = t_vec[i];
+        h_arr[i] = h_vec[i];
+        v_arr[i] = v_vec[i];
+    }
+
+	string stepstr;
+	if(step == 1){
+		stepstr = "1";
+	}else if (step == 5){
+		stepstr = "5";
+	}else if (step == 0.1){
+		stepstr = "0.1";
+	}
+	
+	string hfile = "qd1_h" + stepstr + ".jpg";
+	string vfile = "qd1_v" + stepstr + ".jpg";
+
+    gnuplot_one_function_general("Height against time", "lines", "t (s)", "h (m)", t_arr, h_arr, count+1, true, hfile, true, true, 0, t_arr[count]+1, 0, 300000);
+    gnuplot_one_function_general("speed against time", "lines", "t (s)", "v (m/s)", t_arr, v_arr, count+1, true, vfile, true, true, 0, t_arr[count]+1, 8000, 12000);
+	}
+}
