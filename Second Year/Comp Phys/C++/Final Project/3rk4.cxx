@@ -44,25 +44,19 @@ void OrbitalPath(double years, int interval, vector<double> pos, vector<double> 
     double ang_mom[count+1];
     double energy[count+1];
     double time[count+1];
-
-    x[0] = pos[0];
-    y[0] = pos[1];
-    ang_mom[0] = Mag(pos) *  EARTH_MASS * Mag(vel); // vel & pos are (should be) perpendicular, sin theta = 1 & dissapears
-    energy[0] = (-MU_ES / Mag(pos)) + (.5 * EARTH_MASS * pow(Mag(vel), 2));
-    time[0] = 0;
-
+    
     for (int i = 1; i <= count; i++){
-        vel = RK4(pos, vel, step, x_acc, y_acc);
-
-        pos[0] += (vel[0] * step);
-        pos[1] += (vel[1] * step);
-
         x[i] = pos[0];
         y[i] = pos[1];
 
         ang_mom[i] = Mag(pos) *  EARTH_MASS * Mag(vel);
         energy[i] = (-MU_ES / Mag(pos)) + (.5 * EARTH_MASS * pow(Mag(vel), 2));
         time[i] = step * i;
+
+        vel = RK4(pos, vel, step, x_acc, y_acc);
+
+        pos[0] += (vel[0] * step);
+        pos[1] += (vel[1] * step); 
     }
     
     /*
