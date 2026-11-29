@@ -1,41 +1,40 @@
 #include "0header.cxx"
 using namespace std;
 
-vector<double> RK4(vector<double> pos, vector<double> vel, double h, double (*dxdt)(vector<double>), double(*dydt)(vector<double>)){
-    double ayk1, ayk2, ayk3, ayk4;
-    double axk1, axk2, axk3, axk4;
+Planet RK4(Planet plan, double h){
+    MathVec ak1, ak2, ak3, ak4;
+    MathVec vk1, vk2, vk3, vk4;
+    Planet q = plan;
 
-    vector<double> position = pos;
+    ak1 = Acceleration(plan);
+    vk1 = plan.vel;
 
-    axk1 = dxdt(position);
-    ayk1 = dydt(position);
+    q.vel = plan.vel + ak1 * .5 * h;  
+    q.pos = plan.pos + vk1 * .5 * h;
 
-    position[0] = pos[0] + (axk1 * h / 2);
-    position[1] = pos[1] + (ayk1 * h / 2);
+    ak2 = Acceleration(q);
+    vk2 = q.vel;
 
-    axk2 = dxdt(position);
-    ayk2 = dydt(position);
+    q.vel = plan.vel + ak2 * .5 * h;  
+    q.pos = plan.pos + vk2 * .5 * h;
 
-    position[0] = pos[0] + (axk2 * h / 2);
-    position[1] = pos[1] + (ayk2 * h / 2);
+    ak3 = Acceleration(q);
+    vk3 = q.vel;
 
-    axk3 = dxdt(position);
-    ayk3 = dydt(position);
+    q.vel = plan.vel + ak3 * h;  
+    q.pos = plan.pos + vk3 * h;
 
-    position[0] = pos[0] + (axk3 * h);
-    position[1] = pos[1] + (ayk3 * h);
+    ak4 = Acceleration(q);
+    vk4 = q.vel;
 
-    axk4 = dxdt(position);
-    ayk4 = dydt(position);
+    plan.vel += (ak1 + ak2 * 2 + ak3 * 2 + ak4) * (h/6);
+    plan.pos += (vk1 + vk2 * 2 + vk3 * 2 + vk4) * (h/6);
 
-    vel[0] += ((h/6.) * (axk1 + 2*axk2 + 2*axk3 + axk4));
-    vel[1] += ((h/6.) * (ayk1 + 2*ayk2 + 2*ayk3 + ayk4));
-
-    return vel;
+    return plan;
 }
 
 
-void OrbitalPath(double years, int interval, vector<double> pos, vector<double> vel){
+void OrbitalPath(double years, int interval, Planet plan, bool plot, bool save){
     int count = 365/interval * years;
     double step = years * YEAR / count;
     
@@ -46,31 +45,32 @@ void OrbitalPath(double years, int interval, vector<double> pos, vector<double> 
     double time[count+1];
 
     for (int i = 0; i <= count; i++){
-        x[i] = pos[0];
-        y[i] = pos[1];
-
-        ang_mom[i] = Mag(pos) *  EARTH_MASS * Mag(vel);
-        energy[i] = (-MU_ES / Mag(pos)) + (.5 * EARTH_MASS * pow(Mag(vel), 2));
+        ang_mom[i] = plan.AngularMomentum();
+        energy[i] = plan.Energy();
         time[i] = step * i;
 
-        vel = RK4(pos, vel, step, x_acc, y_acc);
+        x[i] = plan.X();
+        y[i] = plan.Y();
 
-        pos[0] += (vel[0] * step);
-        pos[1] += (vel[1] * step); 
+        plan = RK4(plan, step);
     }
-    
-    /*
-    gnuplot_one_function("orbit", "linespoints", "x", "y", x, y, count+1);
-    gnuplot_one_function("Angular Momentum over Time", "linespoints", "Time (s)", "Angular Momentum (J s)", time, ang_mom, count+1);
-    gnuplot_one_function("Energy Over Time", "linespoints", "Time (s)", "Energy (J)", time, energy, count+1);
-    */
 
-    string filename = "C:/Users/Owner/Desktop/Code/Second Year/Comp Phys/C++/Final Project/Plots/RK4/RK4_Step_" + to_string(interval);
-    SaveCSV(x, y, count+1, filename + "_Orbit","Orbital Path (x)", "Orbital Path");
-    SaveCSV(time, ang_mom, count+1, filename + "_Ang_Mom", "Time (s)", "Angular Momentum (J s)");
-    SaveCSV(time, energy, count+1, filename + "_Energy", "Time (s)", "Energy (J)");
+    // plotting
+    if(plot == true){
+        gnuplot_one_function("orbit", "lines", "x", "y", x, y, count+1);
+        gnuplot_one_function("Angular Momentum over Time", "lines", "Time (s)", "Angular Momentum (J s)", time, ang_mom, count+1);
+        gnuplot_one_function("Energy Over Time", "lines", "Time (s)", "Energy (J)", time, energy, count+1);
+    }
+
+    // saving data
+    if(save == true){
+        string filename = data_dir + "RK4/RK4_Step_" + to_string(interval);
+        SaveCSV(x, y, count+1, filename + "_Orbit", "Orbital Path (x)", "Orbital Path");
+        SaveCSV(time, ang_mom, count+1, filename + "_Ang_Mom", "Time (s)", "Angular Momentum (J s)");
+        SaveCSV(time, energy, count+1, filename + "_Energy", "Time (s)", "Energy (J)");
+    }
 }
 
 int main(){
-    RunOrbits("RK4", OrbitalPath);
+    RunOrbits(5, OrbitalPath, 1, 0);
 }

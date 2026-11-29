@@ -1,139 +1,152 @@
 #include "0header.cxx"
 using namespace std;
 
-double jeta = theta + M_PI; // earth's angle + 180 degrees
-vector<double> jinit_pos = {cos(jeta) * JU, sin(jeta) * JU}; // starting position
-double jv = sqrt(GRAV * SUN_MASS / Mag(jinit_pos)); // jup's speed
-vector<double> jinit_vel = {-sin(jeta) * jv, cos(jeta) * jv}; // initial velocity & position vectors
+const int planets = 1;
+Planet solsys[planets] = {jupiter}; // mercury, venus, earth, mars, jupiter, saturn; 
 
-double jax(vector<double> obj_vec, vector<double> other_vec, double mass){
-    // acceleration in the x direction given the objects position vector, the other objects position vector, and the objects mass
-    vector<double> ej_vec{obj_vec[0] - other_vec[0], obj_vec[1] - other_vec[1]}; // vector between the two objects
-
-    double je = (GRAV * JUPITER_MASS * EARTH_MASS) / (mass * pow(Mag(ej_vec), 2)) * cos(vectan2(ej_vec)); // force attracting the two
-    double sun = -(GRAV * SUN_MASS / pow(Mag(obj_vec), 2)) * sin(vectan2(obj_vec)); // force attractin the object to the sun
-    return je + sun; // total force
+void SaveCSV2d(double x[][planets], double y[][planets], int np, int count, string filename, string planet_names[planets]){
+    filename += ".csv";
+    ofstream csv(filename);
+    csv << setprecision(16);
+    for(int i = 0; i < np; i++){
+        csv << planet_names[i] << " X" << ", " << planet_names[i] << " Y" << ", ";
+    }
+    csv << "\n";
+    for(int i = 0; i < count; i++){
+        for(int n = 0; n < np; n++){
+            csv << x[i][n] << ", " << y[i][n] << ", ";
+        }
+        csv << "\n";
+    }
 }
 
-double jay(vector<double> obj_vec, vector<double> other_vec, double mass){
-    // same as above but for the y direction
-    vector<double> ej_vec{obj_vec[0] - other_vec[0], obj_vec[1] - other_vec[1]};
+MathVec jac(int index, Planet arr[]){
+    Planet plan = arr[index];
+    double force, forcex, forcey = 0;
+    double sun, sunx, suny = 0;
+    MathVec s;
+    MathVec result(2);
 
-    double je = (GRAV * JUPITER_MASS * EARTH_MASS) / (mass * pow(Mag(ej_vec), 2)) * sin(vectan2(ej_vec));
-    double sun = -(GRAV * SUN_MASS / pow(Mag(obj_vec), 2)) * cos(vectan2(obj_vec));
-    return je + sun;
+    for(int i = 0; i < planets; i++){
+        if(i != index){
+            s = arr[i].pos - plan.pos;
+            force = -(GRAV * arr[i].mass)/(pow(s.Mag(), 2));
+            forcex += force * cos(s.Angle());
+            forcey += force * sin(s.Angle());
+        }
+    }
+
+    sun = -(GRAV * SUN_MASS / pow(plan.Radius(), 2));
+    sunx = sun * sin(plan.Anomaly());
+    suny = sun * cos(plan.Anomaly());
+
+    result.Set(0, forcex + sunx);
+    result.Set(1, forcey + suny);
+    return result;
 }
 
-vector<double> RK4(vector<double> pos, vector<double> vel, vector<double> obj_pos, double h, double (*dxdt)(vector<double>, vector<double>, double), double(*dydt)(vector<double>, vector<double>, double), double mass){
-    double ayk1, ayk2, ayk3, ayk4;
-    double axk1, axk2, axk3, axk4;
+Planet RK4(int index, double h, Planet arr[]){
+    MathVec ak1, ak2, ak3, ak4;
+    MathVec vk1, vk2, vk3, vk4;
 
-    vector<double> position = pos;
+    Planet q = arr[index];
 
-    axk1 = dxdt(position, obj_pos, mass);
-    ayk1 = dydt(position, obj_pos, mass);
+    ak1 = jac(index, arr);
+    vk1 = arr[index].vel;
 
-    position[0] = pos[0] + (axk1 * h / 2);
-    position[1] = pos[1] + (ayk1 * h / 2);
+    arr[index].vel = q.vel + ak1 * .5 * h;  
+    arr[index].pos = q.pos + vk1 * .5 * h;
 
-    axk2 = dxdt(position, obj_pos, mass);
-    ayk2 = dydt(position, obj_pos, mass);
+    ak2 = jac(index, arr);
+    vk2 = arr[index].vel;
 
-    position[0] = pos[0] + (axk2 * h / 2);
-    position[1] = pos[1] + (ayk2 * h / 2);
+    arr[index].vel = q.vel + ak2 * .5 * h;  
+    arr[index].pos = q.pos + vk2 * .5 * h;
 
-    axk3 = dxdt(position, obj_pos, mass);
-    ayk3 = dydt(position, obj_pos, mass);
+    ak3 = jac(index, arr);
+    vk3 = arr[index].vel;
 
-    position[0] = pos[0] + (axk3 * h);
-    position[1] = pos[1] + (ayk3 * h);
+    arr[index].vel = q.vel + ak3 * h;  
+    arr[index].pos = q.pos + vk3 * h;
 
-    axk4 = dxdt(position, obj_pos, mass);
-    ayk4 = dydt(position, obj_pos, mass);
+    ak4 = jac(index, arr);
+    vk4 = arr[index].vel;
 
-    vel[0] += ((h/6.) * (axk1 + 2*axk2 + 2*axk3 + axk4));
-    vel[1] += ((h/6.) * (ayk1 + 2*ayk2 + 2*ayk3 + ayk4));
+    q.vel += (ak1 + ak2 * 2 + ak3 * 2 + ak4) * (h/6);
+    q.pos += (vk1 + vk2 * 2 + vk3 * 2 + vk4) * (h/6);
 
-    return vel;
+    return q;
 }
 
-void OrbitalPath(double years, int interval, vector<double> e_pos, vector<double> e_vel, vector<double> j_pos, vector<double> j_vel, string style){
+void OrbitalPath(double years, int interval, Planet arr[], bool plot, bool save){
     int count = 365/interval * years;
     double step = years * YEAR / count;
     
-    double ex[count+1];
-    double ey[count+1];
+    double x[count+1][planets];
+    double y[count+1][planets];
 
-    double jx[count+1];
-    double jy[count+1];
-
-    double ang_mom[count+1];
-    double energy[count+1];
-
-    double jam[count+1];
-    double jenergy[count+1];
+    double angmom[planets][count+1];
+    double energy[planets][count+1];
 
     double time[count+1];
 
     for (int i = 0; i <= count; i++){
-        // record values first such that the initial values are preserved
-        ex[i] = e_pos[0];
-        ey[i] = e_pos[1];
-
-        jx[i] = j_pos[0];
-        jy[i] = j_pos[1];
-
-        ang_mom[i] = Mag(e_pos) *  EARTH_MASS * Mag(e_vel);
-        energy[i] = (-MU_ES / Mag(e_pos)) + (.5 * EARTH_MASS * pow(Mag(e_vel), 2));
-
-        jam[i] = Mag(j_pos) *  JUPITER_MASS * Mag(j_vel); 
-        jenergy[i] = (-MU_JS / Mag(j_pos)) + (.5 * JUPITER_MASS * pow(Mag(j_vel), 2));
-
         time[i] = step * i;
+        for (int n = 0; n < planets; n++){
+            x[i][n] = arr[n].X();
+            y[i][n] = arr[n].Y();
 
-        // update values so they're correct for the next cycle
-        e_vel = RK4(e_pos, e_vel, j_pos, step, jax, jay, EARTH_MASS);
-        j_vel = RK4(j_pos, j_vel, e_pos, step, jax, jay, JUPITER_MASS);
+            angmom[n][i] = arr[n].AngularMomentum();
+            energy[n][i] = arr[n].Energy();
 
-        e_pos[0] += (e_vel[0] * step);
-        e_pos[1] += (e_vel[1] * step);
-
-        j_pos[0] += (j_vel[0] * step);
-        j_pos[1] += (j_vel[1] * step);
+            arr[n] = RK4(n, step, arr);
+        }
     }
 
-    /*
-    gnuplot_two_functions("orbit", style, "x", "y", ex, ey, count+1, "Earth's Orbit", jx, jy, count+1, "Jupiter's Orbit");
+    if(plot == true){
+        //gnuplot_two_functions("orbit", "lines", "x", "y", x[0], y[0], count+1, "Earth's Orbit", x[1], y[1], count+1, "Jupiter's Orbit");
 
-    gnuplot_one_function("Earth's Angular Momentum over Time", style, "Time (s)", "Angular Momentum (J s)", time, ang_mom, count+1);
-    gnuplot_one_function("Earth's Energy Over Time", style, "Time (s)", "Energy (J)", time, energy, count+1);
+        //gnuplot_one_function("Earth's Angular Momentum over Time", "lines", "Time (s)", "Angular Momentum (J s)", time, ang_mom, count+1);
+        //gnuplot_one_function("Earth's Energy Over Time", "lines", "Time (s)", "Energy (J)", time, energy, count+1);
 
-    gnuplot_one_function("Jupiter's Angular Momentum over Time", style, "Time (s)", "Angular Momentum (J s)", time, jam, count+1);
-    gnuplot_one_function("Jupiter's Energy Over Time", style, "Time (s)", "Energy (J)", time, jenergy, count+1);
-    */
+        //gnuplot_one_function("Jupiter's Angular Momentum over Time", "lines", "Time (s)", "Angular Momentum (J s)", time, jam, count+1);
+        //gnuplot_one_function("Jupiter's Energy Over Time", "lines", "Time (s)", "Energy (J)", time, jenergy, count+1);
+    }
     
-    string filename = "C:/Users/Owner/Desktop/Code/Second Year/Comp Phys/C++/Final Project/Plots/Jupiter/Orbit_Step_" + to_string(interval);
-    SaveCSV2d(ex, ey, jx, jy, count+1, filename, "Orbital Path (x)", "Orbital Path (Earth)", "X", "Orbital Path (Jupiter)");
+    if(save == true){
+        string names[planets];
+        for(int i = 0; i < planets; i++){
+            names[i] = arr[i].name;
+        }
+        string dir = data_dir + "Jupiter/";
+        string filename = dir + "Orbit_Step_" + to_string(interval);
+        SaveCSV2d(x, y, planets, count+1, filename, names);
+        /*
+        for(int i = 0; i < planets; i++){
+            filename = dir + arr[i].name + "_Step_" + to_string(interval) + "_";
+            SaveCSV(time, angmom[i], count+1, filename + "Ang_Mom", "Time (s)", "Angular Momentum (J s)");
+            SaveCSV(time, energy[i], count+1, filename + "Energy", "Time (s)", "Energy (J)");
+        }
+        */
+    }
+}
 
-    filename = "C:/Users/Owner/Desktop/Code/Second Year/Comp Phys/C++/Final Project/Plots/Jupiter/Earth_Step_" + to_string(interval) + "_";
-    SaveCSV(time, ang_mom, count+1, filename + "Ang_Mom", "Time (s)", "Angular Momentum (J s)");
-    SaveCSV(time, energy, count+1, filename + "Energy", "Time (s)", "Energy (J)");
+void RunJOrbits(bool plot, bool save, double years){
+    printf("RK4 approximation of 50 years of Jupiter's orbit around the Sun (0,0), Earth included.\n");
+    
+    printf("Time Step: 30 days\n");
+    Planet ss[planets] = solsys;
+    OrbitalPath(years, 30, ss, plot, save);
 
-    filename = "C:/Users/Owner/Desktop/Code/Second Year/Comp Phys/C++/Final Project/Plots/Jupiter/Jupiter_Step_" + to_string(interval) + "_";
-    SaveCSV(time, jam, count+1, filename + "Ang_Mom", "Time (s)", "Angular Momentum (J s)");
-    SaveCSV(time, jenergy, count+1, filename + "Energy", "Time (s)", "Energy (J)");
+    Planet sos[planets] = solsys;
+    printf("Time Step: 7 days\n");
+    OrbitalPath(years, 7, sos, plot, save);
 
+    Planet soos[planets] = solsys;
+    printf("Time Step: 1 day\n");
+    OrbitalPath(years, 1, soos, plot, save);
 }
 
 int main(){
-    printf("RK4 approximation of 12 years (~1 Jovian year) of Jupiter's orbit around the Sun (0,0), Earth included.\n");
-
-    printf("Time Step: 30 days\n");
-    OrbitalPath(12, 30, init_pos, init_vel, jinit_pos, jinit_vel, "lines");
-
-    printf("Time Step: 7 days\n");
-    OrbitalPath(12, 7, init_pos, init_vel, jinit_pos, jinit_vel, "lines");
-
-    printf("Time Step: 1 day\n");
-    OrbitalPath(12, 1, init_pos, init_vel, jinit_pos, jinit_vel, "lines");
+    RunJOrbits(1, 1, 10);
 }

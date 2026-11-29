@@ -1,7 +1,7 @@
-#include "header.cxx"
+#include "0header.cxx"
 using namespace std;
 
-double dy(double x, double y){
+/*double dy(double x, double y){
     return sin(x) * sin(x) * y;
 }
 
@@ -45,57 +45,13 @@ void testfuncprint(double (*f)(double, double)){
         }
         printf("\n");
     }
+}*/
+
+void MathVecTest(MathVec mv){
+    cout << mv.ToString() << ", " << mv.Mag() << ", " << mv.Angle() << "\n";
 }
 
-
-
 int main(){
-    testRK2print();
-
-        double ay_k1, ay_k2, ay_k3, ay_k4;
-    double ax_k1, ax_k2, ax_k3, ax_k4;
-
-    double vy_k1, vy_k2, vy_k3, vy_k4;
-    double vx_k1, vx_k2, vx_k3, vx_k4;
-
-    vector<double> position = pos;
-    vector<double> velocity = vel;
-    vector<double> result(4);
-
-    ax_k1 = dvx_dt(position);
-    ay_k1 = dvy_dt(position);
-
-    vx_k1 = vel[0] + ax_k1 * h / 2;
-    vy_k1 = vel[1] + ax_k1 * h / 2;
-
-    position[0] = pos[0] + vx_k1 * h / 2;
-    position[1] = pos[1] + vy_k1 * h / 2;
-
-    ax_k2 = dvx_dt(position);
-    ay_k2 = dvy_dt(position);
-
-    vx_k1 = vel[0] + ax_k2 * h / 2;
-    vy_k1 = vel[1] + ax_k2 * h / 2;
-
-    position[0] = pos[0] + vx_k2 * h / 2;
-    position[1] = pos[1] + vy_k2 * h / 2;
-
-    ax_k3 = dvx_dt(position);
-    ay_k3 = dvy_dt(position);
-
-    vx_k1 = vel[0] + ax_k3 * h;
-    vy_k1 = vel[1] + ax_k3 * h;
-
-    position[0] = pos[0] + vx_k2 * h;
-    position[1] = pos[1] + vy_k2 * h;
-
-    ax_k4 = dvx_dt(position);
-    ay_k4 = dvy_dt(position);
-
-    result[0] += ((h/6.) * (vx_k1 + 2*vx_k2 + 2*vx_k3 + vx_k4));
-    result[1] += ((h/6.) * (vy_k1 + 2*vy_k2 + 2*vy_k3 + vy_k4));
-    result[2] += ((h/6.) * (ax_k1 + 2*ax_k2 + 2*ax_k3 + ax_k4));
-    result[3] += ((h/6.) * (ay_k1 + 2*ay_k2 + 2*ay_k3 + ay_k4));
-
-    return result;
+    cout << saturn.name;
+    cout << ss[1].name;
 }
